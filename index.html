@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>The Dietetic</title>
+    
+    <!-- iPhone Uygulama İkonu -->
+    <link rel="apple-touch-icon" href="https://i.ibb.co/vzG7mYm/the-dietetic-logo.png">
+    
+    <!-- Web App UI Ayarları -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="The Dietetic">
+    
+    <style>
+        :root { 
+            --p: #ffffff; 
+            --bg: #000000; 
+            --card: rgba(255, 255, 255, 0.08); 
+            --accent: rgba(255, 255, 255, 0.12); 
+            --green: #4ade80; 
+            --gray: #a1a1aa; 
+        }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; 
+            background: var(--bg); 
+            color: white; 
+            margin: 0; 
+            padding: env(safe-area-inset-top) 20px 120px 20px; 
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+        
+        .glass {
+            background: var(--card);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--accent);
+            border-radius: 30px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .header { text-align: center; padding: 40px 0 20px 0; }
+        .logo-text { font-weight: 900; line-height: 0.8; font-size: 52px; letter-spacing: -3.5px; text-transform: lowercase; color: var(--p); }
+        .sub-text { font-size: 10px; letter-spacing: 4px; margin-top: 15px; opacity: 0.4; text-transform: uppercase; font-weight: 600; }
+
+        .daily-box {
+            background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 100%);
+            border-left: 4px solid var(--p);
+            padding: 18px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+        }
+        .daily-label { font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--gray); margin-bottom: 6px; display: block; }
+        .daily-content { font-size: 15px; font-style: italic; color: #f4f4f5; line-height: 1.5; }
+
+        h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 2.5px; margin-bottom: 20px; color: var(--gray); display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+        
+        .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .day { aspect-ratio: 1; background: rgba(255,255,255,0.05); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 14px; cursor: pointer; position: relative; transition: all 0.3s ease; border: 1px solid transparent; }
+        .day.selected { background: var(--p); color: black; font-weight: 800; transform: scale(1.1); box-shadow: 0 10px 20px rgba(255,255,255,0.2); }
+        .day.has-data::after { content: ''; position: absolute; bottom: 6px; width: 5px; height: 5px; background: var(--green); border-radius: 50%; }
+
+        .input-group { margin-bottom: 22px; }
+        label { display: block; font-size: 10px; text-transform: uppercase; color: var(--gray); margin-bottom: 10px; font-weight: 800; }
+        
+        input { 
+            width: 100%; background: rgba(255,255,255,0.06); border: 1px solid var(--accent); color: white; border-radius: 18px; padding: 18px; font-size: 16px; box-sizing: border-box; outline: none; -webkit-appearance: none;
+        }
+        
+        .btn { width: 100%; padding: 22px; border-radius: 25px; border: none; font-weight: 900; cursor: pointer; font-size: 17px; display: block; text-align: center; text-decoration: none; margin-top: 15px; transition: all 0.3s ease; }
+        .btn-wa { background: var(--p); color: black; margin-top: 30px; box-shadow: 0 15px 35px rgba(255,255,255,0.15); }
+        .btn-save { background: transparent; color: var(--p); border: 1px solid var(--accent); font-size: 14px; margin-top: 15px; }
+        .btn:active { transform: scale(0.96); opacity: 0.9; }
+
+        /* Rapor Önizleme Modalı */
+        #reportModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 2000; padding: 60px 20px; box-sizing: border-box; overflow-y: auto; }
+        #reportContent { background: #111; padding: 25px; border-radius: 24px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13px; color: #4ade80; white-space: pre-wrap; border: 1px solid #333; line-height: 1.6; }
+        .close-btn { color: white; text-align: center; padding: 30px; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; }
+        
+        #selectedDayLabel { color: var(--p); font-size: 15px; font-weight: 800; }
+    </style>
+</head>
+<body>
+
+<div id="reportModal">
+    <div id="reportContent"></div>
+    <button class="btn btn-wa" id="waFinalBtn">WhatsApp'a Aktar</button>
+    <div class="close-btn" onclick="document.getElementById('reportModal').style.display='none'">Geri Dön</div>
+</div>
+
+<div class="header">
+    <div class="logo-text">the<br>diet<br>etic</div>
+    <div class="sub-text">Danışan Takip Paneli</div>
+</div>
+
+<div class="daily-box">
+    <span class="daily-label">Günlük Not</span>
+    <div class="daily-content">Her başarılı değişim, bugün vereceğin kararla başlar. Su içmeyi unutma!</div>
+</div>
+
+<div class="glass">
+    <h2>🗓 Takvim <span id="selectedDayLabel">Yükleniyor...</span></h2>
+    <div class="grid" id="calendar"></div>
+</div>
+
+<div class="glass">
+    <h2>🏃 Günlük Veriler</h2>
+    <div class="input-group">
+        <label>Adım Sayısı</label>
+        <input type="number" id="stepCount" inputmode="numeric" placeholder="0">
+    </div>
+    <div class="input-group">
+        <label>Su Tüketimi (Litre)</label>
+        <input type="number" id="waterAmount" step="0.1" inputmode="decimal" placeholder="0.0">
+    </div>
+    <button class="btn btn-save" onclick="saveData()">Verileri Kaydet</button>
+</div>
+
+<div class="glass" style="margin-bottom: 60px;">
+    <h2>🧬 Raporlama</h2>
+    <button class="btn btn-wa" onclick="generateReport()">Haftalık Rapor Hazırla</button>
+</div>
+
+<script>
+    const COACH_PHONE = "905432658480"; 
+    let db = JSON.parse(localStorage.getItem('dietetic_final_v1')) || {};
+    let activeDay = new Date().getDate();
+
+    function initCalendar() {
+        const cal = document.getElementById('calendar');
+        cal.innerHTML = '';
+        const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
+        
+        for (let i = 1; i <= daysInMonth; i++) {
+            const d = document.createElement('div');
+            d.className = `day ${db[i] ? 'has-data' : ''} ${i === activeDay ? 'selected' : ''}`;
+            d.innerText = i;
+            d.onclick = () => { activeDay = i; loadDay(); };
+            cal.appendChild(d);
+        }
+    }
+
+    function loadDay() {
+        const data = db[activeDay] || { steps: '', water: '' };
+        document.getElementById('stepCount').value = data.steps;
+        document.getElementById('waterAmount').value = data.water;
+        document.getElementById('selectedDayLabel').innerText = activeDay + " Ocak";
+        initCalendar();
+    }
+
+    function saveData() {
+        const steps = document.getElementById('stepCount').value;
+        const water = document.getElementById('waterAmount').value;
+        
+        if(!steps && !water) return;
+
+        db[activeDay] = { steps, water };
+        localStorage.setItem('dietetic_final_v1', JSON.stringify(db));
+        initCalendar();
+        
+        // Hızlı onay bildirimi
+        const btn = document.querySelector('.btn-save');
+        const originalText = btn.innerText;
+        btn.innerText = "✓ Başarıyla Kaydedildi";
+        btn.style.color = "#4ade80";
+        setTimeout(() => { 
+            btn.innerText = originalText; 
+            btn.style.color = "white";
+        }, 2000);
+    }
+
+    function generateReport() {
+        const sortedDays = Object.keys(db).sort((a,b) => a-b);
+        if(sortedDays.length === 0) {
+            alert("Henüz kaydedilmiş veri bulunmuyor.");
+            return;
+        }
+
+        let reportText = `*THE DIETETIC - TAKİP RAPORU*%0A---------------------------%0A`;
+        let plainText = `THE DIETETIC - TAKİP RAPORU\n---------------------------\n\n`;
+        
+        sortedDays.forEach(day => {
+            const d = db[day];
+            const line = `📅 ${day} Ocak:%0A   • Adım: ${d.steps}%0A   • Su: ${d.water} Litre%0A%0A`;
+            const plainLine = `📅 ${day} Ocak:\n   • Adım: ${d.steps}\n   • Su: ${d.water} Litre\n\n`;
+            reportText += line;
+            plainText += plainLine;
+        });
+
+        document.getElementById('reportContent').innerText = plainText;
+        document.getElementById('reportModal').style.display = 'block';
+        
+        document.getElementById('waFinalBtn').onclick = () => {
+            const waUrl = `https://api.whatsapp.com/send?phone=${COACH_PHONE}&text=${reportText}`;
+            window.open(waUrl, '_blank');
+        };
+    }
+
+    // Başlat
+    initCalendar();
+    loadDay();
+</script>
+</body>
+</html>
